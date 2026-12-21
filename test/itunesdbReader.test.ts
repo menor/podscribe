@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 import { parsePlexRatingKey, readItunesDb } from "../src/itunesdbReader.js";
 
 describe("parsePlexRatingKey", () => {
@@ -23,7 +23,11 @@ const oraclePath = fileURLToPath(new URL("../iTunesDB", import.meta.url));
 const hasOracle = existsSync(oraclePath);
 
 describe.skipIf(!hasOracle)("real iTunesDB oracle", () => {
-  const db = readItunesDb(readFileSync(oraclePath));
+  // Read in beforeAll: Vitest runs a skipped describe's body, but not its hooks.
+  let db: ReturnType<typeof readItunesDb>;
+  beforeAll(() => {
+    db = readItunesDb(readFileSync(oraclePath));
+  });
 
   test("parses all 529 tracks", () => {
     expect(db.tracks).toHaveLength(529);
