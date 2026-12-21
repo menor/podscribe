@@ -8,8 +8,8 @@ It's the minimum slice of [libgpod](https://github.com/libgpod/libgpod) this nee
 TypeScript because libgpod is no longer packaged for modern macOS and no maintained iTunesDB
 *writer* exists in any language.
 
-> **Status:** pre-v0.1, in active development. The serializer and iPod operations are being
-> built and verified against a real iTunes-generated database before any on-device trust.
+> **Status:** v0.2.0. Tested on a real 5.5-generation iPod Video (A1136) on 2026-06-21, at v0.1.
+> See [Tested on a real iPod](#tested-on-a-real-ipod).
 
 ## Why
 
@@ -29,16 +29,16 @@ safe save with `fsync` + OS sync + loud safe-to-eject; timestamped backup. A min
 
 **Out:** Plex, networking, smart-sync diffing, transcoding, and modern (hashed) DB formats.
 
-## Planned API
+## API
 
 ```ts
-openIpod(mountPath): IpodDb            // locate iPod_Control
-backupDb(db): string                   // timestamped copy, returns path
-addTrack(db, filePath, { comment? }): Track
-getOrCreatePlaylist(db, name): Playlist
-addToPlaylist(pl, track) / removeFromPlaylist / reorderPlaylist(pl, trackIds[])
-wipeAll(db, { confirm: true })         // mirror: drop all tracks/playlists + audio
-save(db)                               // serialize, write, fsync, OS sync, eject notice
+openIpod(mountPath, { libraryName? }): IpodDb       // starts empty; existing tracks are not loaded
+backupDb(db): string | undefined                    // timestamped copy; undefined if no database exists
+addTrack(db, filePath, { comment?, meta? }): Promise<IpodTrack>  // meta overrides the file's tags
+getOrCreatePlaylist(db, name): IpodPlaylist
+addToPlaylist(playlist, track): void
+wipeAll(db, { confirm: true }): string | undefined  // deletes all audio + the database; returns backup path
+save(db): SaveResult                                // back up, replace the database, fsync, eject notice
 ```
 
 ## Format
@@ -60,6 +60,21 @@ mhbd                       database header
 
 A track must be added to the master/library playlist (`mhyp` index 1), not only the named one,
 or the old-format firmware won't display it.
+
+## Tested on a real iPod
+
+On 2026-06-21, `ipod-add` wrote 4 tagged MP3s and 1 playlist to a FAT32-formatted A1136.
+All 4 tracks showed the correct title and artist, and played.
+
+The test also confirmed two format choices:
+
+- The firmware accepts database version `0x19`. The iTunes-written reference database uses `0x75`.
+- The firmware needs only the track set and the playlist set (`mhsd` types 1 and 2).
+
+`--wipe` and the `addTrack` `meta` override came later. Both have since been run on the iPod too.
+No other iPod model has been tested.
+
+To repeat the test, follow [docs/device-test.md](docs/device-test.md).
 
 ## Safety
 

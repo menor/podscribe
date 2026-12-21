@@ -1,9 +1,9 @@
 # On-device acceptance test (M4.11)
 
-This is the v0.1 gate. podscribe is "done" only when a playlist written by `ipod-add`
-appears on the physical 5.5-gen iPod (A1136) and plays. The order below is strict: the
-backup happens **before** any deletion, and deletion is **manual** (the file-deleting
-`wipeAll` is deferred until the writer is proven).
+This was the v0.1 gate, and it **passed on 2026-06-21** on a physical 5.5-gen iPod (A1136).
+The test passes when a playlist written by `ipod-add` appears on the iPod and plays. The
+order below is strict: the backup happens **before** any deletion. Deletion is **manual**
+here, so the test checks only the writer.
 
 ## Before you start
 
@@ -22,7 +22,8 @@ backup happens **before** any deletion, and deletion is **manual** (the file-del
 2. **Delete existing audio manually in Finder.**
    Remove everything under `iPod_Control/Music/F00 … F49`. Hidden macOS files
    (`.Spotlight`, `._*`) are firmware-ignored — leave them. An empty `Music/` plus a fresh
-   DB means zero orphans. Do **not** use any podscribe delete command (there isn't one yet).
+   DB means zero orphans. Outside this test, `ipod-add --wipe` does this step for you: it
+   backs up the DB, then deletes all audio and the DB.
 
 3. **Write the test playlist.**
 
@@ -41,13 +42,12 @@ backup happens **before** any deletion, and deletion is **manual** (the file-del
    Eject the iPod in Finder (wait for the line to clear). Unplug. On the device, open
    Playlists → **LIBGPOD TEST**. Confirm the tracks show correct title/artist and play.
 
-> [CHECKPOINT] STOP here. Report whether "LIBGPOD TEST" appears and plays. That confirms
-> the writer end-to-end and unblocks ipod-mixtapes Phase 2.
+The test passes if "LIBGPOD TEST" appears and its tracks play.
 
 ## If it fails
 
 - Nothing shows at all → the DB likely wasn't accepted. Diff the bytes against the oracle
-  you captured in step 1; suspects are the mhbd version field (0x19 vs the oracle's 0x75)
-  and the minimal mhsd set (types 1+2 only). These are the two known open risks.
+  you captured in step 1. A real A1136 has accepted the mhbd version field (0x19) and the
+  minimal mhsd set (types 1+2 only), so check other differences first.
 - Tracks show but won't play → the audio copy or path mapping is wrong, not the DB.
 - Restore: copy your step-1 backup back to `iPod_Control/iTunes/iTunesDB`.
