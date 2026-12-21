@@ -29,16 +29,16 @@ safe save with `fsync` + OS sync + loud safe-to-eject; timestamped backup. A min
 
 **Out:** Plex, networking, smart-sync diffing, transcoding, and modern (hashed) DB formats.
 
-## Planned API
+## API
 
 ```ts
-openIpod(mountPath): IpodDb            // locate iPod_Control
-backupDb(db): string                   // timestamped copy, returns path
-addTrack(db, filePath, { comment? }): Track
-getOrCreatePlaylist(db, name): Playlist
-addToPlaylist(pl, track) / removeFromPlaylist / reorderPlaylist(pl, trackIds[])
-wipeAll(db, { confirm: true })         // mirror: drop all tracks/playlists + audio
-save(db)                               // serialize, write, fsync, OS sync, eject notice
+openIpod(mountPath, { libraryName? }): IpodDb       // starts empty; existing tracks are not loaded
+backupDb(db): string | undefined                    // timestamped copy; undefined if no database exists
+addTrack(db, filePath, { comment?, meta? }): Promise<IpodTrack>  // meta overrides the file's tags
+getOrCreatePlaylist(db, name): IpodPlaylist
+addToPlaylist(playlist, track): void
+wipeAll(db, { confirm: true }): string | undefined  // deletes all audio + the database; returns backup path
+save(db): SaveResult                                // back up, replace the database, fsync, eject notice
 ```
 
 ## Format
@@ -71,8 +71,8 @@ The test also confirmed two format choices:
 - The firmware accepts database version `0x19`. The iTunes-written reference database uses `0x75`.
 - The firmware needs only the track set and the playlist set (`mhsd` types 1 and 2).
 
-Not covered by that test: `wipeAll` / `--wipe` and the `addTrack` `meta` override. Both came
-later and have automated tests only. No other iPod model has been tested.
+`--wipe` and the `addTrack` `meta` override came later. Both have since been run on the iPod too.
+No other iPod model has been tested.
 
 To repeat the test, follow [docs/device-test.md](docs/device-test.md).
 

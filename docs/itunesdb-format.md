@@ -56,7 +56,7 @@ mhbd  (database header)
 
 > **Version field:** the oracle DB (written by a modern iTunes) carries 0x75 here and
 > the firmware reads it. libgpod historically wrote 0x13–0x19 and those also display.
-> podscribe uses 0x19; the on-device test in M4 is the final arbiter.
+> podscribe uses 0x19. A real A1136 accepted it in the on-device test on 2026-06-21.
 
 ## mhsd — set container (header length 0x60)
 
